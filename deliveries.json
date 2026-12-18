@@ -286,9 +286,11 @@
     "error_type": "HTTPStatusError"
   },
   "test:quality-dec17-2026-retry2:7350bd0a9a0cc1c8": {
-    "status": "pending",
+    "status": "sent",
     "provider": "resend",
     "date": "2026-12-17",
-    "attempted_at": "2026-12-18T03:57:03.979884+00:00"
+    "attempted_at": "2026-12-18T03:57:03.979884+00:00",
+    "message_id": "01a2874b-dc8a-7a75-90e0-abdb126726ea",
+    "sent_at": "2026-12-18T03:57:05.594638+00:00"
   }
 }
