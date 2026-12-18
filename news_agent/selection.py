@@ -8,6 +8,7 @@ from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from math import floor
+from functools import lru_cache
 from .editorial import EditorialError, meets_importance
 
 LOG = logging.getLogger(__name__)
@@ -209,17 +210,32 @@ def select(catalog, ratings, config, *, excluded=frozenset(),eligible_primary=No
         [('consequence', .4), ('timeliness', .2), ('credibility', .2), ('global_relevance', .2)]), reverse=True)
     requested = config.get('model', {}).get('selection_limit', n['max_stories'])
     limit = min(n['max_stories'], max(n['min_stories'], requested))
-    for count in range(limit, n['min_stories'] - 1, -1):
-        selected, counts, conflicts = [], {}, 0
-        for event in candidates:
-            section = 'politics' if event['category'] == 'world' else event['category']
-            cap = {'politics': floor(count * policy.get('politics_world_max_share', 1)),
-                   'technology': floor(count * policy.get('technology_max_share', 1))}.get(section, count)
-            if counts.get(section, 0) >= cap: continue
-            if event['is_conflict'] and conflicts >= floor(count * policy.get('conflict_max_share', 1)): continue
-            selected.append(event); counts[section] = counts.get(section, 0) + 1
-            conflicts += event['is_conflict']
-            if len(selected) == count: break
-        if len(selected) == count and len(counts) >= policy.get('minimum_sections', 3):
-            return selected
+    required = policy.get('minimum_sections', 3)
+    sections = ['politics' if e['category'] == 'world' else e['category'] for e in candidates]
+    LOG.info('Qualified events=%d sections=%s', len(candidates), sorted(set(sections)))
+
+    # Prefer higher-ranked reports, but backtrack when they crowd out a
+    # required topic or use the conflict allowance needed by another section.
+    @lru_cache(None)
+    def choose(index, remaining, politics, technology, conflicts, seen):
+        if not remaining:
+            return () if len(seen) >= required else None
+        if len(candidates) - index < remaining or len(seen) + remaining < required:
+            return None
+        section = sections[index]
+        p = politics - (section == 'politics')
+        t = technology - (section == 'technology')
+        c = conflicts - candidates[index]['is_conflict']
+        if min(p, t, c) >= 0:
+            tail = choose(index + 1, remaining - 1, p, t, c, seen | {section})
+            if tail is not None:
+                return (index,) + tail
+        return choose(index + 1, remaining, politics, technology, conflicts, seen)
+
+    for count in range(min(limit, len(candidates)), n['min_stories'] - 1, -1):
+        indices = choose(0, count, floor(count * policy.get('politics_world_max_share', 1)),
+                         floor(count * policy.get('technology_max_share', 1)),
+                         floor(count * policy.get('conflict_max_share', 1)), frozenset())
+        if indices is not None:
+            return [candidates[i] for i in indices]
     raise EditorialError('Insufficient distinct consequential fresh events with the required topic variety')

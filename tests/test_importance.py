@@ -30,3 +30,13 @@ def test_only_lead_evidence_can_qualify_event(config):
     event = next(e for e in events if e['event_key'] == 'event_0')
     assert event['article_ids'] == ['1', '0']
     assert event['scores']['consequence'] == 5
+
+
+def test_selection_reserves_room_for_qualifying_third_section(config):
+    config['newsletter'].update(min_stories=4, max_stories=4)
+    catalog = [dict(id=str(i), title=str(i), published_age_hours=i) for i in range(5)]
+    ratings = {str(i): dict(category=category, genre='breaking_news', event_key=f'event_{i}',
+                            is_conflict=False, consequence=4, global_relevance=4)
+               for i, category in enumerate(['business', 'economics', 'business', 'economics', 'politics'])}
+    assert [e['event_key'] for e in select(catalog, ratings, config)] == [
+        'event_0', 'event_1', 'event_2', 'event_4']
