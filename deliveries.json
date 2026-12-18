@@ -272,9 +272,10 @@
     "sent_at": "2026-12-03T13:00:01.701184+00:00"
   },
   "test:quality-dec17-2026:7350bd0a9a0cc1c8": {
-    "status": "pending",
+    "status": "uncertain",
     "provider": "resend",
     "date": "2026-12-17",
-    "attempted_at": "2026-12-18T03:47:16.344284+00:00"
+    "attempted_at": "2026-12-18T03:47:16.344284+00:00",
+    "error_type": "HTTPStatusError"
   }
 }
