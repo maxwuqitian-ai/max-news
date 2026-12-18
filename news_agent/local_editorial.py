@@ -286,10 +286,11 @@ def generate_local(config, articles, date, model, as_of):
         lead = article.evidence
         if lead.startswith(article.title):
             lead = lead[len(article.title):].lstrip('. ')
-        # Include headline words so the model need not remember a positional
-        # number-to-story lookup while grouping a multilingual catalog.
-        words = re.findall(r'\w+', article.title.casefold())
-        aid = f'a{len(catalog)}_' + '_'.join(words[:5])[:(16 if excerpt_mode else 48)]
+        # Excerpt IDs are schema keys. Keep the full headline in the input only.
+        aid = f'a{len(catalog)}'
+        if not excerpt_mode:
+            words = re.findall(r'\w+', article.title.casefold())
+            aid += '_' + '_'.join(words[:5])[:48]
         aliases[aid] = article.id
         item = {'id': aid, 'source_id': article.id, 'title': article.title, 'publisher': article.publisher, 'family': article.family,
                 'published_at':article.published,

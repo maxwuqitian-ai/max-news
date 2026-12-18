@@ -78,7 +78,7 @@ def classify(catalog, model, system, config):
     for article in catalog:
         if not cache_dir: continue
         immutable = {k: v for k, v in article.items() if k not in ('id', 'published_age_hours')}
-        fingerprint = json.dumps({'version': 1, 'system': system,
+        fingerprint = json.dumps({'version': 2, 'system': system,
             'source': immutable, 'settings': {k: cache_config.get(k) for k in
                 ('provider', 'base_url', 'name', 'context_size', 'max_output_tokens', 'thinking')}},
             ensure_ascii=False, sort_keys=True)
@@ -96,6 +96,7 @@ def classify(catalog, model, system, config):
     LOG.info('Source assessments reused=%d new=%d', len(ratings), len(pending))
     size = config['model'].get('selection_batch_size', 20)
     if not 1 <= size <= 30: raise EditorialError('Selection batch size must be 1–30')
+    titles = {a['id']: a['title'] for a in catalog}
     for start in range(0, len(pending), size):
         batch = pending[start:start + size]
         ids = {a['id'] for a in batch}
@@ -113,7 +114,7 @@ def classify(catalog, model, system, config):
             # Genre/event identity/impact depend on original reporting. Recency
             # is recalculated by select(), and freshness checked before delivery.
             # An advancing clock must not invalidate unchanged source ratings.
-            'articles': [{k:v for k,v in article.items() if k!='published_age_hours'} for article in batch],
+            'articles': [{k:v for k,v in article.items() if k not in ('published_age_hours', 'source_id', 'family')} for article in batch],
             'category_definitions': {'politics': 'government, elections, diplomacy, national laws and government policy',
                 'economics': 'macroeconomic data, financial markets, trade and economy-wide conditions',
                 'business': 'company transactions, acquisitions, earnings, competition and operations',
@@ -130,8 +131,8 @@ def classify(catalog, model, system, config):
             'impact_scale': {'0': 'irrelevant', '1': 'minor or personal-interest', '2': 'limited/local consequence',
                 '3': 'significant regional or sector consequence', '4': 'major national/international consequence',
                 '5': 'exceptional global consequence'},
-            'known_events': {r['event_key']: next(a['title'] for a in catalog if a['id'] == aid)
-                             for aid, r in ratings.items()},
+            'known_events': {r['event_key']: titles[aid] for aid, r in ratings.items()
+                             if r['genre'] == 'breaking_news' and r['category'] in NEWS_CATEGORIES},
             'response_schema': rating_schema([a['id'] for a in batch])}
         LOG.info('Classifying source batch=%d articles=%d', start // size + 1, len(batch))
         for attempt in range(2):

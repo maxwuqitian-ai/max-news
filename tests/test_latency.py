@@ -34,6 +34,7 @@ def test_retry_classifies_only_new_articles_even_when_aliases_move(config, tmp_p
         assert set(result) == {'a0_new', 'a1_old'}
         payload = json.loads(json.loads(route.calls[-1].request.content)['messages'][1]['content'])
         assert [a['id'] for a in payload['articles']] == ['a0_new']
+        assert set(payload['articles'][0]) == {'id', 'title', 'publisher', 'published_at', 'excerpt'}
         assert payload['known_events'] == {'test_rate_decision': moved['title']}
         assert len(route.calls) == 2
         # Changed reporting must invalidate the old assessment, despite the URL.

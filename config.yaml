@@ -25,12 +25,12 @@ scheduler:
 model:
   provider: ollama
   base_url: http://127.0.0.1:11434
-  name: qwen3.5:9b
+  name: qwen3.5:4b
   thinking: false
   report_review_thinking: true
-  report_review_max_output_tokens: 2000
+  report_review_max_output_tokens: 640
   final_review_thinking: true
-  final_review_max_output_tokens: 2000
+  final_review_max_output_tokens: 1024
   final_repair_attempts: 3
   grounded_translation: true
   api_key_env: null # local inference requires no API key

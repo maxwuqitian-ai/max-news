@@ -23,12 +23,12 @@ python3 -m venv .venv
 
 `collect` needs no model key. It writes normalized articles and a source availability report in the ignored `output/` directory. It fails if no usable sources are available. Source outages are logged independently; blocked publisher pages can fall back to the publisher's own RSS evidence. The final editorial gate must still find enough evidence and source diversity.
 
-For generation, the default is **local Ollama + Qwen 3.5 9B**, with no API subscription:
+For generation, the default is **local Ollama + Qwen 3.5 4B**, with no API subscription:
 
 ```bash
 ./scripts/install_ollama.sh
 ./scripts/start_ollama.sh
-OLLAMA_HOST=127.0.0.1:11434 .tools/ollama/bin/ollama pull qwen3.5:9b
+OLLAMA_HOST=127.0.0.1:11434 .tools/ollama/bin/ollama pull qwen3.5:4b
 .venv/bin/python -m news_agent preview
 ```
 
