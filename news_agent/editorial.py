@@ -126,6 +126,11 @@ def chinese(text):
 def normalized(text): return re.sub(r'\s+', ' ', text).strip()
 
 
+def meets_importance(scores, policy):
+    return (scores['consequence'] >= policy.get('minimum_consequence', 3)
+            and scores['global_relevance'] >= policy.get('minimum_global_relevance', 3))
+
+
 def validate(edition, articles, config, edition_date, *, enforce_balance=True):
     if config['editorial'].get('mode') == 'publisher_chinese_excerpt':
         from .publisher_excerpt import verify_story
@@ -173,6 +178,8 @@ def validate(edition, articles, config, edition_date, *, enforce_balance=True):
             raise EditorialError('Missing ranking dimensions')
         if any(type(v) not in (int, float) or not 0 <= v <= 5 for v in scores.values()):
             raise EditorialError('Invalid ranking score')
+        if not meets_importance(scores, config['editorial']):
+            raise EditorialError('Story falls below the daily importance threshold')
         story['rank_score'] = round(sum(scores[k]*w for k, w in
             [('consequence', .4), ('timeliness', .2), ('credibility', .2), ('global_relevance', .2)]), 3)
         claims = story.get('claims', [])

@@ -1,8 +1,12 @@
 # Global Daily News Agent / 全球每日新闻
 
-A Python MVP for a personal Simplified Chinese daily briefing: a variable 4–15 distinct, consequential global events, original publisher links, source-backed facts and context, responsive HTML and plain text. Summaries use plain Chinese, short sentences and essential context, without repeated generic audit disclaimers. Stories are organized into 政治与国际关系、经济与市场、公司与商业、科技与AI. Section sizes vary with the day’s consequential developments, with no fixed category counts. Topic selection stays globally consequential; economics and business receive substantive coverage. There are no fixed country quotas or weekly recaps. Ongoing events can recur on subsequent days.
+A Python MVP for a personal Simplified Chinese daily briefing: a variable 4–10 distinct, consequential global events, original publisher links, source-backed facts and context, responsive HTML and plain text. Summaries use plain Chinese, short sentences and essential context, without repeated generic audit disclaimers. Stories are organized into 政治与国际关系、经济与市场、公司与商业、科技与AI. Section sizes vary with the day’s consequential developments, with no fixed category counts. Topic selection stays globally consequential; economics and business receive substantive coverage. There are no fixed country quotas or weekly recaps. Ongoing events can recur on subsequent days.
 
-**Daily scheduling is enabled for 08:00 America/New_York at the user’s request.** The reviewed manual sample was accepted by Resend. Automated generation remains unverified and fails closed; set `newsletter.delivery_enabled: false` to pause scheduling. Resend is the primary provider; a Gmail OAuth adapter is also included.
+**Daily scheduling is enabled for 08:00 America/New_York at the user’s request.** The reviewed manual sample was accepted by Resend. Automated delivery has missed days and fails closed on review errors; set `newsletter.delivery_enabled: false` to pause scheduling. Resend is the primary provider; a Gmail OAuth adapter is also included.
+
+Each lead report must score at least 4/5 for consequence and 3/5 for global relevance. The editor checks who is affected and what changed. A famous name, routine market move or ordinary earnings release alone does not qualify. If fewer than four stories survive the checks, the run stops without sending.
+
+The default excerpt workflow ranks all eligible primary reports plus up to 20 additional reports in source-balanced collection order. This reduces model work at the cost of fewer opportunities for corroboration. The selection limit is 10 stories. The validator still supports editions up to 15 stories. If final review identifies specific rejected events, the agent may remove them and recheck the smaller edition up to three times. Each revision must pass the original count, topic, evidence and approval checks.
 
 ## Local development
 

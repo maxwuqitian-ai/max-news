@@ -103,6 +103,7 @@ def test_ready_edition_wakes_at_target_without_thirty_second_overshoot(config, m
 
 @pytest.mark.parametrize('second_approved', [True, False])
 def test_targeted_final_omission_requires_all_gates_and_a_new_review(config, artifacts, second_approved):
+    config["model"]["final_repair_attempts"] = 1
     from news_agent.local_editorial import finish_review, FinalReviewError
     articles, edition = artifacts
     config['newsletter']['min_stories'] = 8
@@ -263,3 +264,49 @@ def test_weather_is_prepared_early_but_daily_delivery_still_waits_until_eight(co
     monkeypatch.setattr(cli, 'deliver', lambda *args, **kwargs: sent.append(clock[0]))
     assert cli.main(['run']) == 0
     assert sent == [datetime(2026, 1, 15, 13, 0, tzinfo=timezone.utc)]
+
+
+def test_excerpt_ranking_keeps_late_primaries_and_bounds_comparison_work(artifacts):
+    from dataclasses import replace
+    from news_agent.local_editorial import excerpt_candidates
+    article = artifacts[0][0]
+    title = '合成测试银行调整利率'
+    excerpt = '这是虚构的合成测试素材，银行宣布将利率上调0.25个百分点，所有数字仅为测试使用。'
+    primary = replace(article, title=title, publisher_excerpt=excerpt, evidence=title+'. '+excerpt)
+    comparisons = [replace(article, id=str(i), publisher_excerpt='') for i in range(80)]
+    opinion = replace(primary, url='https://example.org/opinion/column')
+    assert excerpt_candidates([opinion, *comparisons, primary], 20) == [primary, *comparisons[:20]]
+
+
+def test_second_rejection_can_be_repaired_without_restarting(config, artifacts):
+    from news_agent.local_editorial import finish_review
+    articles, edition = artifacts
+    config['newsletter']['min_stories'] = 4
+    from news_agent.editorial import validate
+    validate(edition, articles, config, edition['date'])
+    sizes = []
+
+    class Reviewer:
+        def ask(self, system, payload):
+            sizes.append(len(payload['stories']))
+            if len(sizes) <= 2:
+                return {'approved': False, 'issues': [f'synthetic-{7-len(sizes)}: unsupported']}
+            return {'approved': True, 'issues': []}
+
+    assert finish_review(edition, articles, config, Reviewer(),
+                         datetime.fromisoformat(edition['as_of']), True)['approved']
+    assert sizes[0] == 10 and sizes[0] > sizes[1] > sizes[2]
+
+
+def test_selection_limit_respects_minimum_and_maximum(config):
+    from news_agent.selection import select
+    catalog = [dict(id=str(i), title=str(i), published_age_hours=1) for i in range(16)]
+    ratings = {str(i): dict(category=['business', 'economics', 'politics'][i % 3],
+                           genre='breaking_news', event_key=f'event_{i}', is_conflict=False,
+                           consequence=4, global_relevance=4) for i in range(16)}
+    config['newsletter'].update(min_stories=4, max_stories=15)
+    assert len(select(catalog, ratings, config)) == 10
+    config['model']['selection_limit'] = 2
+    assert len(select(catalog, ratings, config)) == 4
+    config['model']['selection_limit'] = 18
+    assert len(select(catalog, ratings, config)) == 15

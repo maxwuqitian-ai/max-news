@@ -31,13 +31,15 @@ model:
   report_review_max_output_tokens: 2000
   final_review_thinking: true
   final_review_max_output_tokens: 2000
-  final_repair_attempts: 1
+  final_repair_attempts: 3
   grounded_translation: true
   api_key_env: null # local inference requires no API key
   timeout_seconds: 1800
   context_size: 16384
   max_output_tokens: 4000
   selection_batch_size: 20
+  comparison_candidates: 20
+  selection_limit: 10
   selection_excerpt_characters: 100
   selection_attempts: 3
   story_attempts: 2
@@ -83,12 +85,9 @@ gdelt:
     aljazeera.com: {name: Al Jazeera, family: AlJazeera}
 editorial:
   mode: publisher_chinese_excerpt
-  # Global relevance contributes to ranking; significant national/sector news
-  # remains eligible and must pass the consequence and importance audits.
-  minimum_global_relevance: 0
-  # These are preliminary model scores, not the final publication decision.
-  # Final per-event review must still establish major national/sector importance.
-  minimum_consequence: 2
+  # Each published lead must clear both thresholds on its own evidence.
+  minimum_global_relevance: 3
+  minimum_consequence: 4
   focus: [politics, economics, companies, mergers_and_acquisitions, technology, major_china_us_news]
   # Topic balance, not country quotas; never fill gaps with stale or low-impact items.
   section_order: [politics, economics, business, technology]

@@ -8,7 +8,7 @@ from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from math import floor
-from .editorial import EditorialError
+from .editorial import EditorialError, meets_importance
 
 LOG = logging.getLogger(__name__)
 NEWS_CATEGORIES = ['politics', 'economics', 'business', 'technology', 'world']
@@ -185,16 +185,16 @@ def select(catalog, ratings, config, *, excluded=frozenset(),eligible_primary=No
         group.append((article, r))
     candidates = []
     for key, reports in groups.items():
-        if (max(r['consequence'] for _, r in reports) < policy.get('minimum_consequence', 3)
-                or max(r['global_relevance'] for _, r in reports) < policy.get('minimum_global_relevance', 3)):
-            continue
         reports.sort(key=lambda ar: ar[0]['published_age_hours'])
-        primaries=[ar for ar in reports if eligible_primary is None or ar[0]['id'] in eligible_primary]
+        # Retain lower-rated reports for contradiction checks, never as the lead.
+        primaries = [(a, r) for a, r in reports
+                     if (eligible_primary is None or a['id'] in eligible_primary)
+                     and meets_importance(r, policy)]
         if not primaries: continue
         primary, rating = primaries[0]
-        scores = {'consequence': max(r['consequence'] for _, r in reports),
+        scores = {'consequence': rating['consequence'],
                   'timeliness': round(max(0, 5 * (1 - primary['published_age_hours'] / 24)), 2),
-                  'credibility': 5 if primary.get('family') in ('BBC', 'AP', 'Reuters', 'NPR') else 4, 'global_relevance': max(r['global_relevance'] for _, r in reports)}
+                  'credibility': 5 if primary.get('family') in ('BBC', 'AP', 'Reuters', 'NPR') else 4, 'global_relevance': rating['global_relevance']}
         chosen = [primary]
         families = {primary.get('family')}
         for a, _ in reports:
@@ -206,7 +206,9 @@ def select(catalog, ratings, config, *, excluded=frozenset(),eligible_primary=No
                            'is_conflict': any(r['is_conflict'] for _, r in reports)})
     candidates.sort(key=lambda e: sum(e['scores'][k] * w for k, w in
         [('consequence', .4), ('timeliness', .2), ('credibility', .2), ('global_relevance', .2)]), reverse=True)
-    for count in range(n['max_stories'], n['min_stories'] - 1, -1):
+    requested = config.get('model', {}).get('selection_limit', n['max_stories'])
+    limit = min(n['max_stories'], max(n['min_stories'], requested))
+    for count in range(limit, n['min_stories'] - 1, -1):
         selected, counts, conflicts = [], {}, 0
         for event in candidates:
             section = 'politics' if event['category'] == 'world' else event['category']
