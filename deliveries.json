@@ -277,5 +277,11 @@
     "date": "2026-12-17",
     "attempted_at": "2026-12-18T03:47:16.344284+00:00",
     "error_type": "HTTPStatusError"
+  },
+  "test:quality-dec17-2026-retry1:7350bd0a9a0cc1c8": {
+    "status": "pending",
+    "provider": "resend",
+    "date": "2026-12-17",
+    "attempted_at": "2026-12-18T03:54:30.929259+00:00"
   }
 }
